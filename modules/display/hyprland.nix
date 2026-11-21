@@ -108,6 +108,9 @@ in
           ${
             if config.programs.noctalia.enable then
               ''
+                -- Noctalia's hyprland template appends require("noctalia").apply_theme()
+                -- unless that text is present; it is applied below via dofile instead,
+                -- and this file is read-only, so the marker keeps the hook quiet.
                 local noctalia_path = os.getenv("HOME") .. "/.config/hypr/noctalia.lua"
                 local theme
                 local ok, noctalia = pcall(dofile, noctalia_path)

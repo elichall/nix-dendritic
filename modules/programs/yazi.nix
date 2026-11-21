@@ -6,7 +6,7 @@
 # and cut stays move-aware in every running instance. Restart all yazi
 # instances to pick up changes.
 { inputs, ... }: {
-  flake.modules.homeManager.yazi = { pkgs, ... }: {
+  flake.modules.homeManager.yazi = { config, lib, pkgs, ... }: {
     home.sessionVariables = {
       FILEMANAGER = "yazi";
       TERM_FILE_CHOOSER = "yazi";
@@ -36,6 +36,12 @@
       };
 
       theme = {
+        # Noctalia's yazi template wants this section and rewrites theme.toml
+        # (read-only here) when it is missing; only set it on noctalia hosts.
+        flavor = lib.mkIf (config.programs.noctalia.enable or false) {
+          dark = "noctalia";
+          light = "noctalia";
+        };
         icon = {
           # yazi >= 26.x icon schema: prepend_dirs / prepend_files keyed by
           # exact name (no trailing slash); prepend_rules was removed silently.
