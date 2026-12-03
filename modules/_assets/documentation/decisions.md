@@ -1066,3 +1066,14 @@ config) — use `hyprctl dispatch 'hl.dsp.dpms({ action = "off", monitor = "eDP-
 The earlier lid script had that bug (panel never blanked on lid close, no external).
 **Revisit if:** idle drain is still high after this (check `powertop`, SLP_S0
 residency after an s2idle cycle), or a lock step is wanted.
+
+### 67. nixos-26.11 upgrade fixes (ltex-ls, xdg-desktop-portal)
+**Decision:** (1) `ltex-ls` was removed from nixpkgs (archived upstream 2026-04-12);
+nvim now uses `ltex-ls-plus` with the lspconfig server `ltex_plus` (settings key
+stays `ltex`). (2) xdg-desktop-portal 1.22 ships `Requisite=graphical-session.target`,
+which never activates in this non-UWSM session (#23), so the portal failed with
+"Dependency failed" and `switch-to-configuration` exited 4. `homeManager.hyprland`
+now installs a user unit that shadows the packaged one minus that line.
+**Why a full unit:** `Requisite=` in a drop-in does NOT clear the packaged value.
+**Revisit if:** graphical-session.target is made to activate (e.g. HM hyprland
+`systemd.enable`), then the shadow unit can be deleted.

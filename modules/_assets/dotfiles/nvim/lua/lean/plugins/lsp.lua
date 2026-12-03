@@ -1,5 +1,5 @@
 -- lua/lean/plugins/lsp.lua
--- Dictionary extension: ltex-ls is a grammar + spelling LSP for md/tex. Its
+-- Dictionary extension: ltex-ls-plus (ltex-ls was removed from nixpkgs) is a grammar + spelling LSP for md/tex. Its
 -- en-US dictionary is seeded from the same declarative wordlist as the vim
 -- spellfile (config/spell/en.utf-8.add) so both engines share one source of
 -- truth. See _assets/plans/dictionary-expansion.md.
@@ -76,7 +76,7 @@ return {
         "texlab",
         "bashls",
         "nil_ls",
-        "ltex",
+        "ltex_plus",
       }
 
       -- Custom Configuration Tables for Native Injection
@@ -122,7 +122,7 @@ return {
             },
           },
         },
-        ["ltex"] = {
+        ["ltex_plus"] = {
           settings = {
             ltex = {
               language = "en-US",

@@ -85,6 +85,24 @@ in
       playerctlCmd = lib.getExe pkgs.playerctl;
     in
     {
+      # xdg-desktop-portal >= 1.22 (nixos-26.11) ships Requisite=graphical-session.target,
+      # which never activates in this non-UWSM session (decision #23), so the
+      # portal refused to start ("Dependency failed"). A drop-in cannot clear
+      # Requisite, so this user unit fully shadows /etc/systemd/user's copy
+      # minus that line. Decision #67.
+      xdg.configFile."systemd/user/xdg-desktop-portal.service".text = ''
+        [Unit]
+        Description=Portal service
+        PartOf=graphical-session.target
+        After=graphical-session.target
+
+        [Service]
+        Type=dbus
+        BusName=org.freedesktop.portal.Desktop
+        ExecStart=${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal
+        Slice=session.slice
+      '';
+
       home.packages =
         config.terminal.packages
         ++ (with pkgs; [
