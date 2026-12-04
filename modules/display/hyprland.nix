@@ -76,7 +76,7 @@ in
 
       screenSnip = "${lib.getExe pkgs.grimblast} copysave area";
       screenShot = "${lib.getExe pkgs.grimblast} copysave screen";
-      fileManager = config.terminal.exec "bash -ci '${lib.getExe pkgs.yazi}; exit'";
+      fileManager = config.terminal.execClass config.fileChooser.class "bash -ci '${lib.getExe pkgs.yazi}; exit'";
       systemManager = "otter-power";
 
       hypridleCmd = lib.getExe pkgs.hypridle;
@@ -421,10 +421,12 @@ in
 
           hl.window_rule({
             name = "termfilechooser_rule",
-            match = { initial_class = "^termfilechooser$" },
+            -- Identity from config.fileChooser (options/fileChooserOpt.nix): shared
+            -- by the portal dialog and Super+E.
+            match = { initial_class = "^${config.fileChooser.class}$" },
             float = true,
             center = true,
-            size = { 1000, 650 },
+            size = { ${lib.concatMapStringsSep ", " toString config.fileChooser.size} },
           })
 
           hl.window_rule({

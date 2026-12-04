@@ -19,6 +19,7 @@
       self.modules.homeManager.optionsFlatpak
       self.modules.homeManager.flatpak
       self.modules.homeManager.optionsHost
+      self.modules.homeManager.optionsFileChooser
     ];
   };
 }

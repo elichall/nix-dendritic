@@ -40,7 +40,7 @@
       xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
         [filechooser]
         cmd=${wrapper}
-        env=TERMCMD=${config.terminal.execClass "termfilechooser" ""}
+        env=TERMCMD=${config.terminal.execClass config.fileChooser.class ""}
         default_dir=$HOME
         open_mode=suggested
         save_mode=suggested

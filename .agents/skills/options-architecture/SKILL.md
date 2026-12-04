@@ -34,6 +34,7 @@ Options files use the `Opt.nix` suffix in their filename. This:
 | `options/browserOpt.nix` | `homeManager.browser` | `browser.{appId,command,desktop}` | Hosts may override `browser.desktop` |
 | `options/themeOpt.nix` | `homeManager.optionsTheme` | `theme.{dir,active,generated,ghosttyThemeConf}` | Path defaults, rarely overridden |
 | `options/utilsOpt.nix` | `homeManager.optionsUtils` | `utils.{notifySend,interactionWatch}` | Set by utils modules (bridge pattern) |
+| `options/fileChooserOpt.nix` | `homeManager.optionsFileChooser` | `fileChooser.{class,size}` | Identity of the yazi file chooser window; read by termfilechooser (portal), hyprland (Super+E + window rule) |
 | `options/hostOpt.nix` | `nixos.optionsHost` + `homeManager.optionsHost` | `host.{isNixos,isWsl,displayProtocol,shell,identity.*,hostName,trustedSshKeys,require2fa}` | Hosts override identity choices; defaults = standard practice (see Multi-Scope section) |
 
 ## Key Design Points

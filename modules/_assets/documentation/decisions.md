@@ -1098,3 +1098,9 @@ ssa{sv} "" "test" 0` should open a `termfilechooser`-class foot window; failures
 land in `journalctl --user`.
 **Revisit if:** the package changes how `TERMCMD` is handled (check the man page,
 `xdg-desktop-portal-termfilechooser(5)`).
+
+**Addendum (shared identity):** the chooser window's app-id and size live in ONE
+option, `fileChooser.{class,size}` (`options/fileChooserOpt.nix`). The portal
+dialog (termfilechooser.nix), the Super+E binding and the Hyprland
+float/center/size rule (hyprland.nix) all read it, so Super+E opens the same
+yazi window, same class and size, as an app's file dialog.
