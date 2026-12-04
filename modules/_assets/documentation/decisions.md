@@ -1138,3 +1138,11 @@ is new hardware and `xe` fixes land in mainline first; LTS only gets selected ba
 `journalctl -k -b | grep "Timedout job"`. Fixed -> make the kernel the default (or pin
 `linux_7_x`, since `latest` drifts); not fixed -> delete the module and its host line.
 **Revisit if:** a 6.18.y update or Mesa release fixes it, or the hang is reported upstream.
+**Result (2026-12-04): NOT fixed.** Booted `newKernel` (7.3.7): Cemu/Vulkan still hangs
+~16 s in (`vkWaitForFences: Returned unhandled error -4`, `xe ... Engine reset ... Timedout
+job ... in cemu`). Hang reproduces on kernel 6.18.66 and 7.3.7 and Mesa 26.2.8 (flatpak) and
+26.3.1 (host); `vkcube` is fine, so it is Cemu's workload on this GPU, not a kernel/Mesa-version
+regression. Other 7.3.7 checks clean (no failed units, Wi-Fi/BT/audio fine; `ucsi_acpi` USB-C
+errors also occur on 6.18 boots). The specialisation is kept only as an optional boot entry;
+the default entry is unchanged. Remaining options: OpenGL (works, Intel shadow glitch), or file
+the xe devcoredump upstream.
