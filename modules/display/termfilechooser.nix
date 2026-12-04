@@ -7,6 +7,7 @@
 # the backend + routes Hyprland's FileChooser to it; user scale supplies its
 # config. The dialog runs under app-id `termfilechooser` (see the float rule
 # in hyprland.nix). Choosing nothing / quitting yazi cancels the dialog.
+# Terminal: passed via config `env=TERMCMD` (decisions.md #68), NOT the wrapper.
 { ... }: {
   flake.modules.nixos.termfilechooser = { pkgs, ... }: {
     xdg.portal = {

@@ -1005,6 +1005,8 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 64 | Flatpak scaling via user overrides (ParaView/FreeCAD Wayland, Steam host scale) | — | TODO.md | — | flatpak.nix |
 | 65 | Flatpak app registry — one module per app, auto-wired into mime/hyprland/overrides | — | TODO.md | — | flatpakOpt.nix, programs/flatpak/ |
 | 66 | Power policy — idle ladder (AC vs battery), lid suspend, 60 Hz + Wi-Fi saving on battery | — | TODO.md | — | power.nix, hyprland.nix |
+| 67 | nixos-26.11 upgrade fixes (ltex-ls-plus, portal unit shadow) | — | — | — | decisions #67 |
+| 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1077,3 +1079,22 @@ now installs a user unit that shadows the packaged one minus that line.
 **Why a full unit:** `Requisite=` in a drop-in does NOT clear the packaged value.
 **Revisit if:** graphical-session.target is made to activate (e.g. HM hyprland
 `systemd.enable`), then the shadow unit can be deleted.
+
+### 68. termfilechooser: set the terminal with config `env=`, not in the wrapper
+**Decision:** `homeManager.termfilechooser` passes the terminal through the
+portal config's `env=TERMCMD=...` line. The wrapper script only pins `PATH` for
+yazi and then `exec`s the packaged `yazi-wrapper.sh`.
+**Why:** in xdg-desktop-portal-termfilechooser >= 1.5 the *daemon* expands
+`$TERMCMD` (default `kitty --title 'termfilechooser'`) and hands it to the wrapper
+as argv. An `export TERMCMD=...` inside our wrapper runs too late and is ignored,
+so every portal dialog (Firefox uploads, flatpak file pickers, Ares) failed with
+`kitty: command not found` / `Backend call failed: Operation not permitted` and no
+window ever appeared.
+**Gotchas:** the daemon reads its config only at startup — after a rebuild run
+`systemctl --user restart xdg-desktop-portal-termfilechooser`. Test the portal
+without an app: `busctl --user call org.freedesktop.portal.Desktop
+/org/freedesktop/portal/desktop org.freedesktop.portal.FileChooser OpenFile
+ssa{sv} "" "test" 0` should open a `termfilechooser`-class foot window; failures
+land in `journalctl --user`.
+**Revisit if:** the package changes how `TERMCMD` is handled (check the man page,
+`xdg-desktop-portal-termfilechooser(5)`).
