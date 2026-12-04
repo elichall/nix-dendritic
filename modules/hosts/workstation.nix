@@ -22,6 +22,7 @@
       self.modules.nixos.nvim
       self.modules.nixos.rclone
       self.modules.nixos.sandbox
+      self.modules.nixos.distrobox
 
       # cross-module option declarations (host scaffold + shared options)
       self.modules.nixos.options
@@ -69,6 +70,7 @@
               # remaining user-level aspects (not grouped)
               self.modules.homeManager.clipboard
               self.modules.homeManager.rclone
+              self.modules.homeManager.distrobox
               self.modules.homeManager.fastfetch
             ];
           };

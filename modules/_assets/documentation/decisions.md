@@ -1007,6 +1007,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 66 | Power policy — idle ladder (AC vs battery), lid suspend, 60 Hz + Wi-Fi saving on battery | — | TODO.md | — | power.nix, hyprland.nix |
 | 67 | nixos-26.11 upgrade fixes (ltex-ls-plus, portal unit shadow) | — | — | — | decisions #67 |
 | 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
+| 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1105,3 +1106,17 @@ option, `fileChooser.{class,size}` (`options/fileChooserOpt.nix`). The portal
 dialog (termfilechooser.nix), the Super+E binding and the Hyprland
 float/center/size rule (hyprland.nix) all read it, so Super+E opens the same
 yazi window, same class and size, as an app's file dialog.
+
+### 69. Distrobox + rootless Podman for old-userland GUI apps (BCML)
+**Decision:** `modules/programs/distrobox.nix` enables rootless Podman (system scale)
+and installs distrobox (user scale), wired into the workstation host. Container
+definitions are `distrobox assemble` manifests kept beside what they serve
+(BCML: `~/Documents/games/roms/botw/bcml-box/`), created by hand, not at switch.
+**Why:** BCML (Cemu BOTW mod loader) is a Qt WebEngine GUI. On the host its pip
+wheel's bundled Chromium 87 crashes at startup (SIGTRAP, before any logging; all
+flag combinations tried), nixpkgs 26.11 dropped Qt5 WebEngine and python <=3.10,
+BCML 3.1.x needs numpy 1.19 (python <=3.8), and a pinned-old-nixpkgs flake could
+not rebuild PyQt5 outside the binary cache. A matching old userland in a container
+sidesteps all of that. The container gets a private home (real `~` stays clean) and
+only `~/Documents/games` mounted.
+**Revisit if:** nixpkgs regains a working Qt5 WebEngine, or BCML moves off Qt.
