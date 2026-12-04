@@ -1117,7 +1117,9 @@ wheel's bundled Chromium 87 crashes at startup (SIGTRAP, before any logging; all
 flag combinations tried), nixpkgs 26.11 dropped Qt5 WebEngine and python <=3.10,
 BCML 3.1.x needs numpy 1.19 (python <=3.8), and a pinned-old-nixpkgs flake could
 not rebuild PyQt5 outside the binary cache. A matching old userland in a container
-sidesteps all of that. The container gets a private home (real `~` stays clean) and
-mounts only `~/Documents/games` plus the Cemu flatpak data/config dirs (BCML writes its
-graphic pack into Cemu's `graphicPacks/`).
+sidesteps all of that. The container gets a private `$HOME` (BCML config stays out of the
+real `~`), but distrobox is NOT a sandbox: it still exposes the whole host home. BCML uses
+`~/Documents/games` and the Cemu flatpak data/config dirs (it writes its
+graphic pack into Cemu's `graphicPacks/`). If real isolation is wanted, use a plain
+`podman run` with explicit `-v` mounts instead of distrobox.
 **Revisit if:** nixpkgs regains a working Qt5 WebEngine, or BCML moves off Qt.
