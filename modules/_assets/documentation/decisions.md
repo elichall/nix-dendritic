@@ -1118,5 +1118,6 @@ flag combinations tried), nixpkgs 26.11 dropped Qt5 WebEngine and python <=3.10,
 BCML 3.1.x needs numpy 1.19 (python <=3.8), and a pinned-old-nixpkgs flake could
 not rebuild PyQt5 outside the binary cache. A matching old userland in a container
 sidesteps all of that. The container gets a private home (real `~` stays clean) and
-only `~/Documents/games` mounted.
+mounts only `~/Documents/games` plus the Cemu flatpak data/config dirs (BCML writes its
+graphic pack into Cemu's `graphicPacks/`).
 **Revisit if:** nixpkgs regains a working Qt5 WebEngine, or BCML moves off Qt.
