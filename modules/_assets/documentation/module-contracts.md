@@ -630,9 +630,10 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
   `desktopId`, `overrides`, `mimeTypes`, `windowRules`, `desktopEntry`, `notes`.
 - **Producers**: one module per hand-installed flatpak in
   `modules/programs/flatpak/` (`flatpakOnlyoffice`, `flatpakParaview`,
-  `flatpakFreecad`, `flatpakSteam`, `flatpakZotero`), each only setting its entry. A
+  `flatpakFreecad`, `flatpakSteam`, `flatpakZotero`, `flatpakAres`), each only setting its entry. A
   host picking an app module is what enables its quirks (group:
-  `homeManager.flatpakGroup`, `modules/groups/flatpaks.nix`). Never import the
+  `homeManager.flatpakGroup` = core stack of subgroups `flatpakEngineering`, `flatpakGames`,
+  `flatpakMedia`, `flatpakOffice`; `modules/groups/flatpaks.nix`). Never import the
   same app module twice (`lines` options concatenate).
 - **Consumers**: `homeManager.flatpak` (renderer, in the `options` group) writes
   `~/.local/share/flatpak/overrides/<id>` + optional `.desktop`;

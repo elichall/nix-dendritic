@@ -1030,7 +1030,8 @@ apply; overrides are the same mechanism as Zotero's. Apps with their own module
 Hyprland windowRules, desktopEntry, notes). Generic consumers — the renderer
 `programs/flatpak/flatpak.nix`, `homeManager.mimeDefaults`, `homeManager.hyprland`
 — iterate the registry; none names an app. `modules/groups/flatpaks.nix`
-(`flatpakGroup`) is the easy-to-attach list.
+(`flatpakGroup`) is the easy-to-attach core stack, split into category subgroups
+(engineering, games, media, office) that a host can also take individually.
 **Why:** quirks were being debugged per app (blurry Xwayland, dialogs at 0,0,
 transparent custom frame) and recorded as hard references in shared configs
 (mime.nix, hyprland.nix) that applied on every host whether or not it wanted the

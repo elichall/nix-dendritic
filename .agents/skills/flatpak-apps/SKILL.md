@@ -9,7 +9,8 @@ Contract: `module-contracts.md` C30; rationale: `decisions.md` #65.
 - `modules/options/flatpakOpt.nix` — declares `flatpak.apps.<app-id>`.
 - `modules/programs/flatpak/flatpak.nix` — renderer (override files, .desktop).
 - `modules/programs/flatpak/<app>.nix` — ONE module per app (`homeManager.flatpak<App>`).
-- `modules/groups/flatpaks.nix` — `flatpakGroup`, the attach-in-one-line list.
+- `modules/groups/flatpaks.nix` — category subgroups (`flatpakEngineering`, `flatpakGames`,
+  `flatpakMedia`, `flatpakOffice`) + `flatpakGroup` (core stack = all subgroups).
 - Consumers (never name an app): `system/mime.nix`, `display/hyprland.nix`.
 
 ## Adding an app
@@ -18,7 +19,7 @@ Contract: `module-contracts.md` C30; rationale: `decisions.md` #65.
 2. Fill only the fields it needs: `overrides` (flatpak override ini), `mimeTypes`,
    `windowRules` (Nix attrsets → `hl.window_rule`, e.g.
    `{ name = "x"; match.class = "^X$"; center = true; }`), `desktopEntry`, `notes`.
-3. Add it to `flatpakGroup` (or import it on a single host). Do NOT also import it
+3. Add it to exactly ONE category subgroup in `groups/flatpaks.nix` (new category = new subgroup + add to `flatpakGroup`), or import it on a single host. Do NOT also import it
    anywhere else — `lines` options concatenate and would double the text.
 4. Build, then diff the generated `mimeapps.list`, `hypr/hyprland.lua`, and
    `flatpak/overrides/<id>` to confirm only the intended lines changed.
