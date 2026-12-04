@@ -36,14 +36,12 @@
           filesystems=~/Documents/games/saves/minecraft;
         '';
 
+        dataDirs = [ "${saves}/instances" ];
+
         notes = [
           "instances is a symlink into ~/Documents/games/saves/minecraft/instances (declared in this module); accounts/Java/cache stay in ~/.var/app/org.prismlauncher.PrismLauncher."
         ];
       };
-
-      home.activation.prismSaveDirs = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        mkdir -p '${saves}/instances'
-      '';
 
       home.file."${data}/instances".source =
         config.lib.file.mkOutOfStoreSymlink "${saves}/instances";

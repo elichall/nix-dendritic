@@ -24,15 +24,12 @@
           filesystems=!host;~/Documents/games/saves/azahar;~/Documents/games/roms:ro;
         '';
 
+        dataDirs = map (d: "${saves}/${d}") linked;
+
         notes = [
           "sdmc/nand/states are symlinks into ~/Documents/games/saves/azahar (declared in this module); settings/logs stay in ~/.var/app/org.azahar_emu.Azahar."
         ];
       };
-
-      # Real dirs must exist before the first launch or the links dangle.
-      home.activation.azaharSaveDirs = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        ${lib.concatMapStringsSep "\n" (d: "mkdir -p '${saves}/${d}'") linked}
-      '';
 
       home.file = lib.genAttrs (map (d: "${data}/${d}") linked) (
         path: { source = config.lib.file.mkOutOfStoreSymlink "${saves}/${baseNameOf path}"; }

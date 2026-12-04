@@ -635,6 +635,8 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
   `homeManager.flatpakGroup` = core stack of subgroups `flatpakEngineering`, `flatpakGames`,
   `flatpakMedia`, `flatpakOffice`; `modules/groups/flatpaks.nix`). Never import the
   same app module twice (`lines` options concatenate).
+- **Switch-time checks**: the renderer also runs `flatpakChecks` at activation (warn, never fail):
+  uninstalled registry apps, and missing `dataDirs` (created empty + warned).
 - **Consumers**: `homeManager.flatpak` (renderer, in the `options` group) writes
   `~/.local/share/flatpak/overrides/<id>` + optional `.desktop`;
   `homeManager.mimeDefaults` merges `mimeTypes` into `xdg.mimeApps`;

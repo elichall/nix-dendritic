@@ -37,6 +37,11 @@
             default = null;
             description = "Contents of ~/.local/share/applications/<app-id>.desktop (null = use the flatpak's own).";
           };
+          dataDirs = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Absolute host dirs that must hold this app's real data (symlink targets). Activation creates any that are missing and WARNS (never fails): a missing one on an established machine usually means the games folder was not restored.";
+          };
           notes = lib.mkOption {
             type = lib.types.listOf lib.types.str;
             default = [ ];

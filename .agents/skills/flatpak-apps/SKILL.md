@@ -36,6 +36,15 @@ Contract: `module-contracts.md` C30; rationale: `decisions.md` #65.
 - App-owned config files (`~/.var/app/<id>/...`) are NOT Nix-managed: record the
   manual step in the app's `notes`.
 
+## Switch-time checks (warn, never fail)
+`homeManager.flatpak` (flatpak.nix) adds the `flatpakChecks` activation hook: every
+registry app is checked for being installed (`~/.local/share/flatpak/app/<id>` or
+`/var/lib/flatpak/app/<id>`), and each app's `dataDirs` (symlink targets, e.g. under
+`~/Documents/games/saves`) are created if missing, WITH a warning. Output: stderr
+(`journalctl -u home-manager-$USER -b | grep "flatpak registry"`) plus a desktop
+notification when a session bus exists. It cannot be an eval-time `warnings` entry:
+evaluation cannot see runtime state. Set `dataDirs` instead of writing your own mkdir hook.
+
 ## Gotchas
 - Flatpak override files are HM read-only symlinks; edit in the app module, not Flatseal.
 - `toLua` renders keys as `["name"] = ...` — valid for Hyprland's Lua API (verified).
