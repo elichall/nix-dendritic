@@ -14,6 +14,7 @@
       self.modules.homeManager.flatpakFreecad
       self.modules.homeManager.flatpakSteam
       self.modules.homeManager.flatpakZotero
+      self.modules.homeManager.flatpakAres
     ];
   };
 }
