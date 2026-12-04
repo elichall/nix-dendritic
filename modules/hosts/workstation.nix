@@ -23,6 +23,7 @@
       self.modules.nixos.rclone
       self.modules.nixos.sandbox
       self.modules.nixos.distrobox
+      self.modules.nixos.kernelTest
 
       # cross-module option declarations (host scaffold + shared options)
       self.modules.nixos.options

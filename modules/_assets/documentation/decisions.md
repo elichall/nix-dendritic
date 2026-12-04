@@ -1008,6 +1008,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 67 | nixos-26.11 upgrade fixes (ltex-ls-plus, portal unit shadow) | — | — | — | decisions #67 |
 | 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
 | 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
+| 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs | — | — | — | kernel-test.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1123,3 +1124,17 @@ real `~`), but distrobox is NOT a sandbox: it still exposes the whole host home.
 graphic pack into Cemu's `graphicPacks/`). If real isolation is wanted, use a plain
 `podman run` with explicit `-v` mounts instead of distrobox.
 **Revisit if:** nixpkgs regains a working Qt5 WebEngine, or BCML moves off Qt.
+
+### 70. `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs
+**Decision:** `modules/system/kernel-test.nix` adds `specialisation.newKernel` running
+`pkgs.linuxPackages_latest` (7.3.7 at time of writing) as a second systemd-boot entry.
+The default entry stays on nixpkgs' default kernel (`linux_default` = LTS 6.18); nothing
+in the config pins or depends on a kernel version (no out-of-tree modules, no ZFS).
+**Why:** Cemu (BOTW, Vulkan) hangs the Arc B390 render engine ~10 s into the game
+(`xe ... Engine reset / Timedout job ... in cemu`, Cemu: `VK_ERROR_DEVICE_LOST`, -4),
+with both the flatpak's Mesa 26.2.8 and the host's 26.3.1; `vkcube` is fine. Panther Lake
+is new hardware and `xe` fixes land in mainline first; LTS only gets selected backports.
+**Evaluate:** boot the "Specialisation newKernel" entry, run Cemu on Vulkan, check
+`journalctl -k -b | grep "Timedout job"`. Fixed -> make the kernel the default (or pin
+`linux_7_x`, since `latest` drifts); not fixed -> delete the module and its host line.
+**Revisit if:** a 6.18.y update or Mesa release fixes it, or the hang is reported upstream.
