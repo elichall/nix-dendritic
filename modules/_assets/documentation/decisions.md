@@ -1008,7 +1008,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 67 | nixos-26.11 upgrade fixes (ltex-ls-plus, portal unit shadow) | — | — | — | decisions #67 |
 | 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
 | 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
-| 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs | — | — | — | kernel-test.nix |
+| 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs; tested, not fixed, removed | — | — | — | this doc #70 |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1146,3 +1146,6 @@ regression. Other 7.3.7 checks clean (no failed units, Wi-Fi/BT/audio fine; `ucs
 errors also occur on 6.18 boots). The specialisation is kept only as an optional boot entry;
 the default entry is unchanged. Remaining options: OpenGL (works, Intel shadow glitch), or file
 the xe devcoredump upstream.
+**Removed (2026-12-04):** the `newKernel` specialisation module was deleted; preference is to
+stay on nixpkgs' default (LTS) kernel unless there is a concrete reason not to. The finding
+above stands as the record.
