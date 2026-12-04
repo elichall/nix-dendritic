@@ -27,6 +27,8 @@ in
       imports = [
         m.flatpakSteam
         m.flatpakAres
+        m.flatpakAzahar
+        m.flatpakPrism
       ];
     };
 

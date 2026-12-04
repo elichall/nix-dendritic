@@ -42,7 +42,9 @@
         }
       ];
 
-      notes ="Game dialog is the termfilechooser (yazi) portal; first-run settings/firmware paths live in ~/.var/app/dev.ares.ares and are not Nix-managed.";
+      notes = [
+        "Game dialog is the termfilechooser (yazi) portal; first-run settings/firmware paths live in ~/.var/app/dev.ares.ares and are not Nix-managed."
+      ];
     };
   };
 }
