@@ -7,6 +7,7 @@
 # the backend + routes Hyprland's FileChooser to it; user scale supplies its
 # config. The dialog runs under app-id `termfilechooser` (see the float rule
 # in hyprland.nix). Choosing nothing / quitting yazi cancels the dialog.
+# Terminal: passed via config `env=TERMCMD` (decisions.md #68), NOT the wrapper.
 { ... }: {
   flake.modules.nixos.termfilechooser = { pkgs, ... }: {
     xdg.portal = {
@@ -20,11 +21,13 @@
     { config, pkgs, lib, ... }:
     let
       portal = pkgs.xdg-desktop-portal-termfilechooser;
-      # The portal is dbus-activated (no login-shell PATH), so pin yazi and the
-      # terminal command here, then defer to the packaged wrapper.
+      # The portal is dbus-activated (no login-shell PATH), so pin yazi here,
+      # then defer to the packaged wrapper. The terminal is NOT set here: in
+      # >= 1.5 the daemon expands $TERMCMD itself and hands it to the wrapper
+      # as argv, so it must come from the config `env=` key below (a TERMCMD
+      # export inside the wrapper is ignored; the daemon falls back to kitty).
       wrapper = pkgs.writeShellScript "termfilechooser-yazi" ''
         export PATH=${lib.makeBinPath [ pkgs.yazi ]}:$PATH
-        export TERMCMD=${lib.escapeShellArg (config.terminal.execClass "termfilechooser" "")}
         exec ${portal}/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh "$@"
       '';
     in
@@ -37,6 +40,7 @@
       xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
         [filechooser]
         cmd=${wrapper}
+        env=TERMCMD=${config.terminal.execClass "termfilechooser" ""}
         default_dir=$HOME
         open_mode=suggested
         save_mode=suggested

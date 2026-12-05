@@ -29,6 +29,10 @@ in
     let
       # nixos-scope host option (one scale for ALL monitors); absent on standalone-HM → 1.0
       displayScale = osConfig.host.display.scale or 1.0;
+      # window rules contributed by flatpak apps (registry: modules/options/flatpakOpt.nix)
+      flatpakRules = lib.concatMapStrings (r: "hl.window_rule(${lib.generators.toLua { } r})\n") (
+        lib.concatMap (a: a.windowRules) (lib.attrValues config.flatpak.apps)
+      );
       hasPrintKey = osConfig.host.keyboard.hasPrintKey or false;
       noctaliaCmd = lib.getExe noctaliaPackage;
       tmuxCmd = "${lib.getExe pkgs.tmux} new-session -A -s 'main'";
@@ -42,22 +46,31 @@ in
       muteAudio = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
       muteMic = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
 
-      # Lid handler (called from lid-switch binds + monitor hotplug events).
+      # Panel handler (lid-switch binds + monitor hotplug).
       # Lid closed + external monitor present -> disable eDP-1; otherwise ensure
-      # it is enabled (closed lid with no external just blanks via dpms).
-      lidScript = pkgs.writeShellScript "hypr-lid" ''
-        PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep pkgs.hyprland ]}
-        panel="hl.monitor({ output = \"eDP-1\", mode = \"preferred\", position = \"auto\", scale = ${toString displayScale}, disabled = false })"
+      # it is enabled (closed lid with no external just blanks via dpms). The
+      # panel runs VRR (vrr = 1) so it refreshes only when content changes; no
+      # per-power-source mode switching. Rationale: decisions.md #66; idle
+      # ladder: modules/system/power.nix.
+      panelScript = pkgs.writeShellScript "hypr-panel" ''
+        PATH=${
+          lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.gnugrep
+            pkgs.hyprland
+          ]
+        }
+        panel="hl.monitor({ output = \"eDP-1\", mode = \"preferred\", position = \"auto\", scale = ${toString displayScale}, vrr = 1, disabled = false })"
         if grep -q closed /proc/acpi/button/lid/*/state 2>/dev/null; then
           if hyprctl monitors -j | grep -q '"name": "\(DP\|HDMI\)'; then
             hyprctl eval 'hl.monitor({ output = "eDP-1", disabled = true })'
           else
             hyprctl eval "$panel"
-            hyprctl dispatch dpms off eDP-1
+            hyprctl dispatch 'hl.dsp.dpms({ action = "off", monitor = "eDP-1" })'
           fi
         else
           hyprctl eval "$panel"
-          hyprctl dispatch dpms on eDP-1
+          hyprctl dispatch 'hl.dsp.dpms({ action = "on", monitor = "eDP-1" })'
         fi
       '';
 
@@ -72,6 +85,24 @@ in
       playerctlCmd = lib.getExe pkgs.playerctl;
     in
     {
+      # xdg-desktop-portal >= 1.22 (nixos-26.11) ships Requisite=graphical-session.target,
+      # which never activates in this non-UWSM session (decision #23), so the
+      # portal refused to start ("Dependency failed"). A drop-in cannot clear
+      # Requisite, so this user unit fully shadows /etc/systemd/user's copy
+      # minus that line. Decision #67.
+      xdg.configFile."systemd/user/xdg-desktop-portal.service".text = ''
+        [Unit]
+        Description=Portal service
+        PartOf=graphical-session.target
+        After=graphical-session.target
+
+        [Service]
+        Type=dbus
+        BusName=org.freedesktop.portal.Desktop
+        ExecStart=${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal
+        Slice=session.slice
+      '';
+
       home.packages =
         config.terminal.packages
         ++ (with pkgs; [
@@ -95,6 +126,9 @@ in
           ${
             if config.programs.noctalia.enable then
               ''
+                -- Noctalia's hyprland template appends require("noctalia").apply_theme()
+                -- unless that text is present; it is applied below via dofile instead,
+                -- and this file is read-only, so the marker keeps the hook quiet.
                 local noctalia_path = os.getenv("HOME") .. "/.config/hypr/noctalia.lua"
                 local theme
                 local ok, noctalia = pcall(dofile, noctalia_path)
@@ -131,7 +165,7 @@ in
           -- any other monitor, on any port (empty output = catch-all fallback); same scale as the internal panel
           hl.monitor({ output = "", mode = "preferred", position = "auto", scale = ${toString displayScale} })
           -- internal panel (host.display.scale, nixos scope via osConfig)
-          hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = ${toString displayScale} })
+          hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = ${toString displayScale}, vrr = 1 })
 
           ---------------------
           -- -- MY PROGRAMS -- --
@@ -344,11 +378,11 @@ in
           hl.on("monitor.added", assign_external_workspaces)
           hl.on("monitor.removed", assign_external_workspaces)
 
-          -- Lid: logind ignores it (network.nix) so SSH survives; this decides the panel.
-          hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("${lidScript}"), { locked = true })
-          hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("${lidScript}"), { locked = true })
-          hl.on("monitor.added", function() hl.exec_cmd("${lidScript}") end)
-          hl.on("monitor.removed", function() hl.exec_cmd("${lidScript}") end)
+          -- Lid: logind suspends on battery / ignores on AC+external (system/power.nix); this decides the panel.
+          hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("${panelScript}"), { locked = true })
+          hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("${panelScript}"), { locked = true })
+          hl.on("monitor.added", function() hl.exec_cmd("${panelScript}") end)
+          hl.on("monitor.removed", function() hl.exec_cmd("${panelScript}") end)
 
           hl.workspace_rule({ workspace = "special:magic", gaps_out = { top = 40, right = 250, bottom = 40, left = 250 } })
 
@@ -401,11 +435,8 @@ in
             size = { 900, 600 },
           })
 
-          hl.window_rule({
-            name = "paraview_file_dialog",
-            match = { class = "^paraview$", title = "^Open File.*" },
-            center = true,
-          })
+          -- Per-app rules from the flatpak registry (modules/programs/flatpak/*.nix)
+          ${flatpakRules}
 
           hl.window_rule({
             name = "suppress-maximize-events",

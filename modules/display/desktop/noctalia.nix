@@ -62,7 +62,7 @@
           smart_auto_hide = false;
 
           thickness = 34;
-          border = "outline";
+          border = "outline_variant";
           border_width = 0.0;
           background_opacity = 0.4;
           shadow = true;
@@ -76,7 +76,7 @@
           widget_spacing = 10;
 
           capsule = true;
-          capsule_fill = "surface_variant";
+          capsule_fill = "surface_container";
           capsule_thickness = 0.80;
           capsule_opacity = 1.0;
 

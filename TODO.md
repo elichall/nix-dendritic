@@ -452,3 +452,20 @@ Decision (user): run raw with no tweaks first; only add what a real symptom just
 
 ## Flatpak scaling (2026-11-03)
 - [x] `modules/programs/flatpak.nix` (`homeManager.flatpak`, wired in workstation.nix): user flatpak overrides — ParaView/FreeCAD native Wayland; Steam `STEAM_FORCE_DESKTOPUI_SCALING` = `host.display.scale` (only if != 1.0). Hyprland `xwayland.force_zero_scaling = true`. decisions #64. Verify after switch: 3D viewports OK, Steam sized right; `paraview_file_dialog` rule still matches (class vs app_id).
+
+## OnlyOffice as Office handler (2026-11-16)
+- [x] `modules/system/mime.nix` (`homeManager.mimeDefaults`): docx/doc/docm, xlsx/xls, pptx/ppt → `org.onlyoffice.desktopeditors.desktop` (flatpak, installed by hand: `flatpak install flathub org.onlyoffice.desktopeditors`). CSV and ODF deliberately NOT claimed (csv stays with the nvim default). Verify after switch: `xdg-mime query default application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
+- [x] OnlyOffice transparent border fix: manual, app-owned `~/.var/app/org.onlyoffice.desktopeditors/config/onlyoffice/DesktopEditors.conf` → `titlebar=native` (app closed). Noted next to the OnlyOffice mime mapping in `modules/system/mime.nix`; repeat on fresh install/new host.
+- [x] OnlyOffice dialogs opened at the top-left (Xwayland class `DesktopEditors` requests 0,0): `onlyoffice_dialogs` window rule (`center = true`) in `modules/display/hyprland.nix`. Verify after switch by opening File → Open.
+
+## Flatpak app registry (2026-11-16)
+- [x] `flatpak.apps.<app-id>` registry (`modules/options/flatpakOpt.nix`) + one module per hand-installed flatpak in `modules/programs/flatpak/` (onlyoffice, paraview, freecad, steam, zotero; renderer in `flatpak.nix`), attach list `modules/groups/flatpaks.nix` (`flatpakGroup`, wired in workstation.nix). mimeDefaults and hyprland now read the registry; no app named in either. Zotero moved from `research/` (laptop.nix / workstation-temp.nix import `homeManager.flatpakZotero` directly). Verified: mimeapps + all overrides + zotero.desktop byte-identical to before; hyprland.lua differs only in rule format/order (toLua tables; Hyprland accepted via `hyprctl eval`); dropping `flatpakOnlyoffice` removes its mime lines + rule. decisions #65, C30, skill `flatpak-apps`.
+- [S] Declarative flatpak install (nix-flatpak or a `flatpak-sync` helper reading the registry); move nixos custom-MIME XML (`engineeringMimes`) into per-app `nixos.*` modules. Pre-existing: `laptop` host fails eval (`hardwareConfig` missing).
+
+## Power policy (2026-11-17)
+- [x] `modules/system/power.nix` (`nixos.power` lid policy in `nixos.base`; `homeManager.power` idle ladder in `desktop`/`desktopExp` groups): AC = showoff (5 min); battery = screen off 10 min → suspend 30 min (skipped if an SSH session is active); no lock. Lid suspends on battery, ignored on AC/external. `hyprland.nix`: panel runs VRR (`vrr = 1`; tested supported on the fw13p panel) instead of a 60 Hz-on-battery switch, which blanked the screen on plug/unplug. TLP `WIFI_PWR_ON_BAT=on`, removed NM `wifi.powersave=false`. Fixed latent bug: plain `hyprctl dispatch dpms` is rejected by the Lua config (now `hl.dsp.dpms`). decisions #66, C31.
+- [ ] After deploy: check VRR for flicker on dark/static content; wait for screen-off; `sudo rtcwake -m freeze -s 120` or lid-close on battery resumes cleanly; measure idle drain (`upower`) — target ~4-6 W; if high, `powertop` + SLP_S0 residency.
+- [ ] Still open (separate): dead `START/STOP_CHARGE_THRESH_BAT*` lines in `battery.nix` (see fw13p follow-ups).
+
+## nixos-26.11 upgrade (2026-12-01)
+- [x] `ltex-ls` → `ltex-ls-plus` (`nvim.nix`, `lsp.lua` server `ltex_plus`); xdg-desktop-portal shadow unit without `Requisite=graphical-session.target` (`hyprland.nix`). decisions #67. Verify after deploy: `systemctl --user is-active xdg-desktop-portal`, ltex_plus attaches in a markdown buffer.
