@@ -293,6 +293,17 @@ in
           hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("[float] " .. terminal))
           hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(tmux))
           hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(sleepScreen))
+
+          -- showoff idle submap: any key/click dismisses (pointer move is handled
+          -- by interaction-watch). Must exist: showoff dispatches into it and
+          -- Hyprland >= 0.57 errors on an unregistered submap.
+          hl.define_submap("showoff_idle", function()
+            hl.bind("catchall", hl.dsp.exec_cmd("showoff --kill"))
+            hl.bind("mouse:272", hl.dsp.exec_cmd("showoff --kill"), { mouse = true })
+            hl.bind("mouse:273", hl.dsp.exec_cmd("showoff --kill"), { mouse = true })
+            hl.bind("mouse:274", hl.dsp.exec_cmd("showoff --kill"), { mouse = true })
+            hl.bind("escape", hl.dsp.submap("reset"))
+          end)
           hl.bind(mainMod .. " + C", hl.dsp.window.close())
           hl.bind(mainMod .. " + escape", hl.dsp.exec_cmd(systemManager))
           hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
