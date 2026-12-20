@@ -7,6 +7,7 @@
       self.modules.homeManager.initProject
       self.modules.homeManager.interactionWatch
       self.modules.homeManager.notifySend
+      self.modules.homeManager.proconPair
     ];
   };
 }

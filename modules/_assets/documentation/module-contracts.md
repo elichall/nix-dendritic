@@ -49,9 +49,10 @@ nix eval .#modules --apply 'm: { nixos = builtins.attrNames m.nixos; homeManager
 | `homeManager.cmdLine` | `programs/cmdLine.nix` | bash/starship/zoxide/fzf/direnv/ble.sh config, aliases, dotfiles; WSL-only `nvim` drain-buffer alias when `host.isWsl` (win32yank autopaste workaround) |
 | `homeManager.git` | `programs/git.nix` | git config; commit identity from `config.host.identity.gitUsername/gitEmail` (C28) — requires `options` group imported first |
 | `homeManager.tmux` | `programs/tmux.nix` | tmux config + plugins |
-| `homeManager.initProject` | `utils/initProject.nix` | `init-project` scaffold CLI (writeShellApplication, shellcheck at build): git init `-b main`, `uv init`, minimal flake devShell (nix/python/cpp toolchain, pure-eval `x86_64-linux` template), `use flake` envrc, .gitignore, agent dirs, `direnv allow` + initial commit; bails in existing git repo |
+| `homeManager.initProject` | `programs/initProject.nix` | `init-project` scaffold CLI (writeShellApplication, shellcheck at build): git init `-b main`, `uv init`, minimal flake devShell (nix/python/cpp toolchain, pure-eval `x86_64-linux` template), `use flake` envrc, .gitignore, agent dirs, `direnv allow` + initial commit; bails in existing git repo |
 | `homeManager.interactionWatch` | `utils/interactionWatch.nix` | `interaction-watch` pointer-dismiss watcher (writeShellApplication, shellcheck at build); flake.utils export for cross-module `runtimeInputs` access (showoff, otter) |
 | `homeManager.notifySend` | `utils/notifySend.nix` | `hybrid-notify` notification wrapper (writeShellApplication, shellcheck at build): routes to Noctalia (`notify-send` via D-Bus) or Hyprland (`hyprctl notify`, compositor-internal) based on active daemon; flake.utils export for cross-module access |
+| `homeManager.proconPair` | `programs/proconPair.nix` | `pair-procon` CLI (writeShellApplication, shellcheck at build): removes stale bluez bond, scans, pair/trust/connect Switch Pro Controller with retries (GUI connect fails on stale bond: `Permission denied (13)`); bluez itself owned by `nixos.hardware` |
 | `homeManager.nvim` | `programs/nvim.nix` | neovim config + 6 LSPs + tree-sitter + ltex-ls; SOLE owner of `xdg.configFile."nvim"` (recursive store symlink of `_assets/dotfiles/nvim`; build-time inflection expansion: `en.utf-8.add` (base, mixed-case) → `en.utf-8.expanded` (base + `'s` + plurals) → `en.utf-8.add.spl`; acronyms in CAPS / proper names in Title-Case; ltex reads `.expanded` fallback `.add`; docs: `dictionary-expansion.md` + `session-resume-spell-inflections.md`) |
 | `homeManager.yazi` | `programs/yazi.nix` | yazi config/keymap, FILEMANAGER/TERM_FILE_CHOOSER vars, ripdrag, theme icon rules via 26.x `prepend_dirs`/`prepend_files` (exact names, no trailing slash) |
 | `homeManager.opencode` | `programs/opencode.nix` | opencode binary + poppler-utils (PDF pipeline dep), SOLE owner of `xdg.configFile."opencode/tui.json"` + global `/pdf` command (`opencode/commands/pdf.md`) |
@@ -71,7 +72,7 @@ nix eval .#modules --apply 'm: { nixos = builtins.attrNames m.nixos; homeManager
 | `homeManager.waybar` | `display/waybar.nix` | waybar config/style + user-scope deps; uses `config.terminal.*` abstraction; battery `full-at = 80` (TLP-capped batteries → full icon at 80%); workspaces-style rounded pill darken on hover for every module except the nixos logo (`background-color: rgba(0,0,0,0.65)` on `#<module>:hover` — modules are windowed `Gtk::EventBox`es that paint rounded backgrounds; pill stays opaque, boundary not washed out) |
 | `homeManager.theme` | `display/experimental/theme.nix` | theme engine (profiles, sync, switch CLI) + wallpaper provisioning; owns `generated/previews/*.swatch` (C19); experimental stack only |
 | `homeManager.toolbox` | `groups/toolbox.nix` | Preset: cmdLine, git, tmux, nvim, yazi, opencode (core dev tools — no GUI, no extensions) |
-| `homeManager.utils` | `groups/utils.nix` | Preset: initProject, interactionWatch, notifySend (options moved to dedicated `options` group) |
+| `homeManager.utils` | `groups/utils.nix` | Preset: initProject, interactionWatch, notifySend, proconPair (options moved to dedicated `options` group) |
 | `homeManager.options` | `groups/options.nix` | Preset: cross-module option declarations (browser, optionsTheme, optionsUtils, optionsHost) — terminal follows merged pattern (declares + sets in one file) |
 | `homeManager.optionsHost` | `options/hostOpt.nix` | Host scaffold `host.*` HM-side copy: isNixos, isWsl, displayProtocol, shell, identity — same tree as nixos scope, shared literal defaults via file-level let (C28) |
 | `homeManager.browser` | `programs/browser.nix` | Sets `config.browser.{appId,command,desktop}` (Firefox flatpak) |
@@ -364,7 +365,7 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
 - `homeManager.desktopExp` = hyprland, ghostty, tui, otterLauncher, showoff,
   awww, waypaper, waybar, theme, mimeDefaults (experimental).
 - `homeManager.toolbox` = cmdLine, git, tmux, nvim, yazi, opencode.
-- `homeManager.utils` = initProject, interactionWatch, notifySend.
+- `homeManager.utils` = initProject, interactionWatch, notifySend, proconPair.
 - `homeManager.researchGroup` = research, obsidian, zotero.
 - Individual keys remain importable alongside groups.
 

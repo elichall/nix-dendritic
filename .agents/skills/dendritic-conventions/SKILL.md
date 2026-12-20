@@ -46,7 +46,7 @@ Groups live in `modules/groups/` and bundle related aspects:
 - `homeManager.options` = option declarations (`options/*Opt.nix`)
 - `homeManager.toolbox` = cmdLine, git, tmux, nvim, yazi, opencode
 - `homeManager.desktop` / `homeManager.desktopExp` = display features
-- `homeManager.utils` = interactionWatch, notifySend, initProject
+- `homeManager.utils` = interactionWatch, notifySend, initProject, proconPair
 - `homeManager.researchGroup` = research, obsidian, zotero
 
 Groups are imported by hosts. Individual keys remain importable alongside

@@ -469,3 +469,5 @@ Decision (user): run raw with no tweaks first; only add what a real symptom just
 
 ## nixos-26.11 upgrade (2026-12-01)
 - [x] `ltex-ls` → `ltex-ls-plus` (`nvim.nix`, `lsp.lua` server `ltex_plus`); xdg-desktop-portal shadow unit without `Requisite=graphical-session.target` (`hyprland.nix`). decisions #67. Verify after deploy: `systemctl --user is-active xdg-desktop-portal`, ltex_plus attaches in a markdown buffer.
+
+- [x] `programs/proconPair.nix` (`homeManager.proconPair`, `pair-procon` CLI) added to `utils` group (2026-12-20): clears stale bluez bond then scan/pair/trust/connect; `initProject.nix` moved `utils/` → `programs/` (registry key unchanged). `programs/` is now the home for custom CLI scripts; `utils/` keeps hyprland/noctalia-coupled helpers (interactionWatch, notifySend)
