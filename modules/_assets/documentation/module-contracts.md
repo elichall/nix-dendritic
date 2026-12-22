@@ -635,10 +635,17 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
   `homeManager.flatpakGroup` = core stack of subgroups `flatpakEngineering`, `flatpakGames`,
   `flatpakMedia`, `flatpakOffice`; `modules/groups/flatpaks.nix`). Never import the
   same app module twice (`lines` options concatenate).
+- **Home isolation** (decisions #71): `flatpak.globalOverrides` (default
+  `filesystems=!home;!host;!xdg-desktop;`) is rendered to
+  `~/.local/share/flatpak/overrides/global` for EVERY flatpak. Apps that open user
+  files (`flatpakParaview`, `flatpakFreecad`, `flatpakOnlyoffice`) put
+  `flatpak.sharedDirs` (default `~/Documents ~/Downloads ~/Pictures ~/Projects`) into
+  their own `filesystems=`. A host definition of either option REPLACES the default
+  (`work` restates the list + `~/SPHriction3D`, `/mnt/data_hdd`).
 - **Switch-time checks**: the renderer also runs `flatpakChecks` at activation (warn, never fail):
   uninstalled registry apps, and missing `dataDirs` (created empty + warned).
 - **Consumers**: `homeManager.flatpak` (renderer, in the `options` group) writes
-  `~/.local/share/flatpak/overrides/<id>` + optional `.desktop`;
+  `~/.local/share/flatpak/overrides/{global,<id>}` + optional `.desktop`;
   `homeManager.mimeDefaults` merges `mimeTypes` into `xdg.mimeApps`;
   `homeManager.hyprland` renders `windowRules` with `lib.generators.toLua`.
   No consumer names a specific app.

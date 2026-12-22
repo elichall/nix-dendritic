@@ -25,6 +25,21 @@ Contract: `module-contracts.md` C30; rationale: `decisions.md` #65.
    `flatpak/overrides/<id>` to confirm only the intended lines changed.
 5. Header comment: what the quirk was and why (short); long prose goes in `decisions.md`.
 
+## Home isolation (global default, decisions #71)
+- `flatpak.globalOverrides` → `overrides/global` = `filesystems=!home;!host;!xdg-desktop;`
+  for every flatpak. App data then lives in `~/.var/app/<id>` (an app's `persistent=`
+  paths such as Zotero's `Zotero;.zotero` are bind-mounted from there).
+- An app that must open user files: add
+  `filesystems=${lib.concatMapStrings (d: "${d};") config.flatpak.sharedDirs}` under its
+  `[Context]` (module args `{ config, lib, ... }`). Narrower needs (games folder) grant
+  their own paths instead.
+- Hosts that set `flatpak.sharedDirs` or `flatpak.globalOverrides` REPLACE the default
+  (restate the default list when adding folders; `""` opts out of isolation).
+- Restoring data from an un-isolated install: move the app's home-level dirs into
+  `~/.var/app/<id>/` under the same names (e.g. `~/Zotero` → `~/.var/app/org.zotero.Zotero/Zotero`).
+- Check effective permissions: `flatpak info --show-permissions <id>`;
+  `flatpak override --user --show` (global) / `--show <id>`.
+
 ## Debugging a misbehaving flatpak (workflow that produced this registry)
 - `hyprctl clients -j` — class, `xwayland`, `at`/`size` (a dialog at `[0,0]` means the
   app asked for 0,0 → `center` rule; match the DIALOG's class, it can differ from
@@ -46,6 +61,6 @@ notification when a session bus exists. It cannot be an eval-time `warnings` ent
 evaluation cannot see runtime state. Set `dataDirs` instead of writing your own mkdir hook.
 
 ## Gotchas
-- Flatpak override files are HM read-only symlinks; edit in the app module, not Flatseal.
+- Flatpak override files (incl. `global`) are HM read-only symlinks; edit in the app module / `flatpakOpt.nix`, not Flatseal. A pre-existing hand-made `overrides/global` file blocks the HM switch ("would be clobbered"): move it aside first.
 - `toLua` renders keys as `["name"] = ...` — valid for Hyprland's Lua API (verified).
 - New `.nix` files must be git-tracked (`git add -N`) before `import-tree` sees them.

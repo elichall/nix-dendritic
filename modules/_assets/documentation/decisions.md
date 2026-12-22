@@ -1009,6 +1009,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
 | 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
 | 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs; tested, not fixed, removed | — | — | — | this doc #70 |
+| 71 | Flatpak home isolation — global `!home;!host;!xdg-desktop` override, per-app `sharedDirs` grants | — | TODO.md | — | flatpakOpt.nix, flatpak.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1149,3 +1150,26 @@ the xe devcoredump upstream.
 **Removed (2026-12-04):** the `newKernel` specialisation module was deleted; preference is to
 stay on nixpkgs' default (LTS) kernel unless there is a concrete reason not to. The finding
 above stands as the record.
+
+### 71. Flatpak home isolation — every flatpak keeps its data in `~/.var/app`
+**Decision:** the registry renders `~/.local/share/flatpak/overrides/global` from
+`flatpak.globalOverrides` (`modules/options/flatpakOpt.nix`), defaulting to
+`filesystems=!home;!host;!xdg-desktop;`. It applies to every flatpak, including ones
+installed later without a registry module. Apps that open user files (ParaView,
+FreeCAD, OnlyOffice) re-grant `flatpak.sharedDirs` in their own override; the default
+list is `~/Documents ~/Downloads ~/Pictures ~/Projects`, and a host replaces it to add
+its own folders (`work`: + `~/SPHriction3D`, `/mnt/data_hdd`). Applies to every host
+that loads the `options` group (workstation and `work`).
+**Why:** the user wants a bare home. With home access, Zotero created `~/Zotero` (15 GB)
+and `~/.zotero` on the old Ubuntu install. Without it, flatpak bind-mounts the app's
+`persistent=` paths from `~/.var/app/<id>/`, so the same data lands there. The
+workstation only stripped home from Zotero (per app); a global default also covers
+`host` (FreeCAD, OnlyOffice, Ares) and `xdg-desktop:create` (Azahar would create
+`~/Desktop`). ParaView's built-in Qt file dialog does not use the FileChooser portal, so
+it can only see granted folders; FreeCAD/OnlyOffice get the same list for consistency.
+**Trade-off:** an app opening a file outside `sharedDirs` needs a grant in its module (or
+the portal file picker, where the app supports it). Flatpak silently skips grants that do
+not exist, so one default list serves hosts without some of those folders.
+**Revisit if:** an app needs home for a real feature (e.g. Zotero Better BibTeX
+auto-export into a vault folder → grant that folder in `zotero.nix`), or installs become
+declarative (#65).

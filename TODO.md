@@ -469,3 +469,7 @@ Decision (user): run raw with no tweaks first; only add what a real symptom just
 
 ## nixos-26.11 upgrade (2026-12-01)
 - [x] `ltex-ls` → `ltex-ls-plus` (`nvim.nix`, `lsp.lua` server `ltex_plus`); xdg-desktop-portal shadow unit without `Requisite=graphical-session.target` (`hyprland.nix`). decisions #67. Verify after deploy: `systemctl --user is-active xdg-desktop-portal`, ltex_plus attaches in a markdown buffer.
+
+## Flatpak home isolation (2026-12-22)
+- [x] `flatpak.globalOverrides` (`modules/options/flatpakOpt.nix`, rendered by `programs/flatpak/flatpak.nix` to `~/.local/share/flatpak/overrides/global`): default `filesystems=!home;!host;!xdg-desktop;` for every flatpak. `flatpak.sharedDirs` (default `~/Documents ~/Downloads ~/Pictures ~/Projects`) re-granted by ParaView, FreeCAD, OnlyOffice. `work` host (`hosts/derivations/work.nix`) now imports `flatpakEngineering` + `flatpakOffice` and adds `~/SPHriction3D`, `/mnt/data_hdd`. decisions #71, C30, skill `flatpak-apps`. Validated: parse OK, `work` activationPackage builds, workstation toplevel eval OK (full workstation build not run on the work desktop).
+- [ ] After `home-manager switch --flake ~/.nix#work` + installing the flatpaks: `flatpak override --user --show` shows the global file; Zotero data lands in `~/.var/app/org.zotero.Zotero/Zotero` (no `~/Zotero`); ParaView's Open dialog sees `~/SPHriction3D` and `/mnt/data_hdd`.
