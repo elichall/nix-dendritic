@@ -59,19 +59,31 @@ echo 'PasswordAuthentication no' | sudo tee /etc/ssh/sshd_config.d/10-keys-only.
 sudo sshd -t && sudo systemctl restart ssh.socket
 ```
 
-Optional TOTP second factor: `google-authenticator-non-nixos.md`. Its §4 lines go
-in `/etc/ssh/sshd_config.d/20-totp.conf` (`UsePAM yes` alone is not enough:
-the code is only requested via keyboard-interactive, and
-`AuthenticationMethods publickey,keyboard-interactive` is what requires both).
+Optional TOTP second factor (in use here): `google-authenticator-non-nixos.md`.
+Its §4 lines go in a drop-in (`/etc/ssh/sshd_config.d/20-totp.conf`) or by
+editing the existing `KbdInteractiveAuthentication no` line of `sshd_config`
+IN PLACE (current setup: line 85 → `yes`, `AuthenticationMethods` on line 65).
+`UsePAM yes` alone is not enough: the code is only requested via
+keyboard-interactive, and `AuthenticationMethods publickey,keyboard-interactive`
+is what requires both. Never enable keyboard-interactive without that line —
+with `common-auth` commented out, keyboard-interactive alone would log in with
+a TOTP code and no key. Finish with the runbook's step 6 (drop `nullok`).
 
 Check the effective config: `sudo sshd -T | grep -E '^(usepam|passwordauthentication|kbdinteractiveauthentication|authenticationmethods) '`.
 
-Firewall (ufw is active on Ubuntu) — SSH and RDP only over the tailnet:
+Firewall — SSH and RDP only over the tailnet. Ubuntu ships ufw **disabled**
+(`systemctl is-active ufw` says "active" even then: that is only the unit that
+loads the rules; `sudo ufw status` is the real state). Without it, sshd and
+gnome-remote-desktop listen on every interface, i.e. the campus Wi-Fi too.
 
 ```bash
 sudo ufw allow in on tailscale0 to any port 22 proto tcp
 sudo ufw allow in on tailscale0 to any port 3389 proto tcp
-sudo ufw status verbose
+sudo ufw allow 41641/udp          # optional: Tailscale direct connections
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw enable                   # drops SSH sessions that came in over the LAN, not tailscale0
+sudo ufw status verbose           # Status: active, Default: deny (incoming)
 ```
 
 ### After a reinstall: keep the host identity
@@ -116,6 +128,13 @@ sudo grdctl --system status                     # RDP enabled, cert + fingerprin
 ```
 
 Notes:
+- **Restart the daemon after setting credentials**
+  (`sudo systemctl restart gnome-remote-desktop`). The TPM is not available to
+  it ("Init TPM credentials failed ... using GKeyFile as fallback" — harmless),
+  so credentials live in a file the running daemon does not reload: a daemon
+  started before Settings saved them keeps logging
+  `[RDP] Credentials are not set, denying client`, and the client only shows
+  "cannot connect". `journalctl -u gnome-remote-desktop -f` shows the reason.
 - Leave user-level **Desktop Sharing** off (it shares an existing session and
   also wants port 3389).
 - Log out at the desk before leaving; a local `eli` session can get in the way
@@ -134,8 +153,11 @@ screen with the account password. The profile
 (delete it to re-seed from the flake). Quick test without the module:
 `nix run nixpkgs#freerdp -- /v:eli.tail918a2f.ts.net /u:<rdp-user> /dynamic-resolution`.
 
-## 6. End-to-end test
+## 6. End-to-end test (passed 2026-12-22)
 
-Pull the power cord, plug it back in, walk away. From another device:
+After changing BIOS settings, boot once at the desk and confirm the disk still
+unlocks without a passphrase: firmware changes can alter the TPM measurements
+(re-enroll with `systemd-cryptenroll` if it prompts). Then log out locally,
+pull the power cord, plug it back in, walk away. From another device:
 `tailscale ping eli` → `ssh eli` → Remote: eli (RDP). That exercises
 power-on → TPM unlock → Wi-Fi → Tailscale → SSH → Remote Login.
