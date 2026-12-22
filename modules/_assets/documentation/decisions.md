@@ -1010,6 +1010,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
 | 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs; tested, not fixed, removed | — | — | — | this doc #70 |
 | 71 | Flatpak home isolation — global `!home;!host;!xdg-desktop` override, per-app `sharedDirs` grants | — | TODO.md | — | flatpakOpt.nix, flatpak.nix |
+| 72 | GUI session PATH on Ubuntu 26.04 (Wayland GNOME) via `environment.d/99-nix-path.conf` | — | TODO.md | — | hosts/derivations/work.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1173,3 +1174,22 @@ not exist, so one default list serves hosts without some of those folders.
 **Revisit if:** an app needs home for a real feature (e.g. Zotero Better BibTeX
 auto-export into a vault folder → grant that folder in `zotero.nix`), or installs become
 declarative (#65).
+
+### 72. GUI session PATH on non-NixOS GNOME — `environment.d/99-nix-path.conf`
+**Decision:** the `work` host (standalone HM on Ubuntu 26.04) writes
+`~/.config/environment.d/99-nix-path.conf` with
+`PATH=<profileDirectory>/bin:/nix/var/nix/profiles/default/bin:$PATH`.
+**Why:** on the old Ubuntu 22.04 the desktop ran an X11 session, whose `Xsession` sources
+`/etc/profile` → `/etc/profile.d/nix.sh`, so every GUI-launched program had the Nix
+profile on PATH. Ubuntu 26.04's GNOME is Wayland-only and `gnome-session` is a binary
+started by systemd: no login shell, so GNOME Shell and everything it launches got the
+bare systemd PATH. Symptom: Super+T (`kitty -e tmux new-session -A -s main`) started a
+tmux server without Nix on PATH; plugin scripts that call `tmux` by name
+(vim-tmux-navigator, resurrect, continuum, yank) silently bound nothing, while plain
+`bind` lines in tmux.conf worked. Reproduced on an isolated `tmux -S` server.
+**Why not `systemd.user.sessionVariables.PATH`:** HM writes it to `10-home-manager.conf`,
+and systemd reads `/etc/environment` as `99-environment.conf`; Ubuntu's sets an absolute
+`PATH=` there, which replaces ours. `99-nix-path.conf` sorts after it (verified with
+`30-systemd-environment-d-generator`). Needs a re-login.
+**Revisit if:** another standalone-HM desktop host appears (move this into a shared
+`host.isNixos = false` module), or HM's genericLinux target starts handling PATH itself.
