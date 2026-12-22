@@ -1011,6 +1011,7 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs; tested, not fixed, removed | — | — | — | this doc #70 |
 | 71 | Flatpak home isolation — global `!home;!host;!xdg-desktop` override, per-app `sharedDirs` grants | — | TODO.md | — | flatpakOpt.nix, flatpak.nix |
 | 72 | GUI session PATH on Ubuntu 26.04 (Wayland GNOME) via `environment.d/99-nix-path.conf` | — | TODO.md | — | hosts/derivations/work.nix |
+| 73 | RDP client = Remmina (nixpkgs), profiles seeded once from `remoteDesktop.targets` | — | TODO.md | — | remmina.nix, remoteDesktopOpt.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1193,3 +1194,22 @@ and systemd reads `/etc/environment` as `99-environment.conf`; Ubuntu's sets an 
 `30-systemd-environment-d-generator`). Needs a re-login.
 **Revisit if:** another standalone-HM desktop host appears (move this into a shared
 `host.isNixos = false` module), or HM's genericLinux target starts handling PATH itself.
+
+### 73. RDP client on the workstation — Remmina, profiles seeded once
+**Decision:** `homeManager.remmina` (`modules/programs/remmina.nix`) installs nixpkgs'
+Remmina and, for each `remoteDesktop.targets.<name>` (`options/remoteDesktopOpt.nix`,
+set by the host), seeds `~/.local/share/remmina/<name>.remmina` only if it is missing
+and adds a `Remote: <label>` launcher entry. The workstation targets the work
+desktop's GNOME Remote Login (`eli.tail918a2f.ts.net`, over Tailscale), the backup GUI
+next to SSH. Server-side setup is manual: `user/remote-access.md`.
+**Why Remmina, not FreeRDP:** nixpkgs' FreeRDP 3.33 is built without the SDL client,
+so only `xfreerdp` exists: X11 → Xwayland → blurry under the 1.5× Hyprland scale, and
+credential/certificate prompts only in a terminal (unusable from the launcher).
+Remmina is Wayland-native GTK with GUI dialogs.
+**Why seeded, not linked:** Remmina rewrites its profile files (window size, last
+settings), so a read-only Home Manager symlink would break it — same app-owned-file
+situation as the flatpak registry's `notes`. Trade-off: editing a target in the flake
+does not update an existing profile; delete the file to re-seed.
+**Passwords:** the workstation has no secret service (no gnome-keyring), so Remmina
+asks each time; `user` defaults to null (asks for the username too).
+**Revisit if:** nixpkgs ships the SDL FreeRDP client, or a keyring is added.

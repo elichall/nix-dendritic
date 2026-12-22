@@ -72,7 +72,16 @@
               self.modules.homeManager.rclone
               self.modules.homeManager.distrobox
               self.modules.homeManager.fastfetch
+              self.modules.homeManager.remmina
             ];
+
+            # RDP backup GUI into the work desktop (GNOME Remote Login over
+            # Tailscale). Setup on that machine: user/remote-access.md.
+            remoteDesktop.targets.eli = {
+              address = "eli.tail918a2f.ts.net";
+              label = "eli (work desktop)";
+              # user = "<rdp-user>";  # unset -> Remmina asks for username + password
+            };
           };
         };
       })
