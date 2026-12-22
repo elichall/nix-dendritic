@@ -1009,6 +1009,9 @@ restore neovim sessions"; Claude Code issue on blanked terminal titles.
 | 68 | termfilechooser: terminal via config `env=`, not wrapper export | — | — | — | termfilechooser.nix |
 | 69 | Distrobox + rootless Podman for old-userland GUI apps (BCML) | — | — | — | distrobox.nix |
 | 70 | `newKernel` specialisation (linuxPackages_latest) to test Panther Lake GPU hangs; tested, not fixed, removed | — | — | — | this doc #70 |
+| 71 | Flatpak home isolation — global `!home;!host;!xdg-desktop` override, per-app `sharedDirs` grants | — | TODO.md | — | flatpakOpt.nix, flatpak.nix |
+| 72 | GUI session PATH on Ubuntu 26.04 (Wayland GNOME) via `environment.d/99-nix-path.conf` | — | TODO.md | — | hosts/derivations/work.nix |
+| 73 | RDP client = Remmina (nixpkgs), profiles seeded once from `remoteDesktop.targets` | — | TODO.md | — | remmina.nix, remoteDesktopOpt.nix |
 
 ### 64. Flatpak apps: scaling fixed via user flatpak overrides, not wrappers
 **Decision:** `modules/programs/flatpak.nix` (`homeManager.flatpak`) renders
@@ -1149,3 +1152,64 @@ the xe devcoredump upstream.
 **Removed (2026-12-04):** the `newKernel` specialisation module was deleted; preference is to
 stay on nixpkgs' default (LTS) kernel unless there is a concrete reason not to. The finding
 above stands as the record.
+
+### 71. Flatpak home isolation — every flatpak keeps its data in `~/.var/app`
+**Decision:** the registry renders `~/.local/share/flatpak/overrides/global` from
+`flatpak.globalOverrides` (`modules/options/flatpakOpt.nix`), defaulting to
+`filesystems=!home;!host;!xdg-desktop;`. It applies to every flatpak, including ones
+installed later without a registry module. Apps that open user files (ParaView,
+FreeCAD, OnlyOffice) re-grant `flatpak.sharedDirs` in their own override; the default
+list is `~/Documents ~/Downloads ~/Pictures ~/Projects`, and a host replaces it to add
+its own folders (`work`: + `~/SPHriction3D`, `/mnt/data_hdd`). Applies to every host
+that loads the `options` group (workstation and `work`).
+**Why:** the user wants a bare home. With home access, Zotero created `~/Zotero` (15 GB)
+and `~/.zotero` on the old Ubuntu install. Without it, flatpak bind-mounts the app's
+`persistent=` paths from `~/.var/app/<id>/`, so the same data lands there. The
+workstation only stripped home from Zotero (per app); a global default also covers
+`host` (FreeCAD, OnlyOffice, Ares) and `xdg-desktop:create` (Azahar would create
+`~/Desktop`). ParaView's built-in Qt file dialog does not use the FileChooser portal, so
+it can only see granted folders; FreeCAD/OnlyOffice get the same list for consistency.
+**Trade-off:** an app opening a file outside `sharedDirs` needs a grant in its module (or
+the portal file picker, where the app supports it). Flatpak silently skips grants that do
+not exist, so one default list serves hosts without some of those folders.
+**Revisit if:** an app needs home for a real feature (e.g. Zotero Better BibTeX
+auto-export into a vault folder → grant that folder in `zotero.nix`), or installs become
+declarative (#65).
+
+### 72. GUI session PATH on non-NixOS GNOME — `environment.d/99-nix-path.conf`
+**Decision:** the `work` host (standalone HM on Ubuntu 26.04) writes
+`~/.config/environment.d/99-nix-path.conf` with
+`PATH=<profileDirectory>/bin:/nix/var/nix/profiles/default/bin:$PATH`.
+**Why:** on the old Ubuntu 22.04 the desktop ran an X11 session, whose `Xsession` sources
+`/etc/profile` → `/etc/profile.d/nix.sh`, so every GUI-launched program had the Nix
+profile on PATH. Ubuntu 26.04's GNOME is Wayland-only and `gnome-session` is a binary
+started by systemd: no login shell, so GNOME Shell and everything it launches got the
+bare systemd PATH. Symptom: Super+T (`kitty -e tmux new-session -A -s main`) started a
+tmux server without Nix on PATH; plugin scripts that call `tmux` by name
+(vim-tmux-navigator, resurrect, continuum, yank) silently bound nothing, while plain
+`bind` lines in tmux.conf worked. Reproduced on an isolated `tmux -S` server.
+**Why not `systemd.user.sessionVariables.PATH`:** HM writes it to `10-home-manager.conf`,
+and systemd reads `/etc/environment` as `99-environment.conf`; Ubuntu's sets an absolute
+`PATH=` there, which replaces ours. `99-nix-path.conf` sorts after it (verified with
+`30-systemd-environment-d-generator`). Needs a re-login.
+**Revisit if:** another standalone-HM desktop host appears (move this into a shared
+`host.isNixos = false` module), or HM's genericLinux target starts handling PATH itself.
+
+### 73. RDP client on the workstation — Remmina, profiles seeded once
+**Decision:** `homeManager.remmina` (`modules/programs/remmina.nix`) installs nixpkgs'
+Remmina and, for each `remoteDesktop.targets.<name>` (`options/remoteDesktopOpt.nix`,
+set by the host), seeds `~/.local/share/remmina/<name>.remmina` only if it is missing
+and adds a `Remote: <label>` launcher entry. The workstation targets the work
+desktop's GNOME Remote Login (`eli.tail918a2f.ts.net`, over Tailscale), the backup GUI
+next to SSH. Server-side setup is manual: `user/remote-access.md`.
+**Why Remmina, not FreeRDP:** nixpkgs' FreeRDP 3.33 is built without the SDL client,
+so only `xfreerdp` exists: X11 → Xwayland → blurry under the 1.5× Hyprland scale, and
+credential/certificate prompts only in a terminal (unusable from the launcher).
+Remmina is Wayland-native GTK with GUI dialogs.
+**Why seeded, not linked:** Remmina rewrites its profile files (window size, last
+settings), so a read-only Home Manager symlink would break it — same app-owned-file
+situation as the flatpak registry's `notes`. Trade-off: editing a target in the flake
+does not update an existing profile; delete the file to re-seed.
+**Passwords:** the workstation has no secret service (no gnome-keyring), so Remmina
+asks each time; `user` defaults to null (asks for the username too).
+**Revisit if:** nixpkgs ships the SDL FreeRDP client, or a keyring is added.

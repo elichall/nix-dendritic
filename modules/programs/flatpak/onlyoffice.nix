@@ -7,9 +7,16 @@
 #   open in the top-left corner -> centered by a Hyprland rule.
 # - Default `titlebar=custom` draws a transparent shadow margin that eats tile
 #   space -> manual `titlebar=native` (see notes; app-owned file).
+# - Filesystem: the flatpak's `host` is stripped globally (#71); it gets
+#   `flatpak.sharedDirs` back for opening/saving documents.
 { ... }: {
-  flake.modules.homeManager.flatpakOnlyoffice = { ... }: {
+  flake.modules.homeManager.flatpakOnlyoffice = { config, lib, ... }: {
     flatpak.apps."org.onlyoffice.desktopeditors" = {
+      overrides = ''
+        [Context]
+        filesystems=${lib.concatMapStrings (d: "${d};") config.flatpak.sharedDirs}
+      '';
+
       mimeTypes = [
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         "application/msword"

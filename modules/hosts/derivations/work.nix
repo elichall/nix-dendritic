@@ -25,6 +25,11 @@
       self.modules.homeManager.initProject
       self.modules.homeManager.network
 
+      # hand-installed flatpaks (registry, C30): FreeCAD/ParaView + OnlyOffice/Zotero.
+      # Home isolation is the registry default (flatpak.globalOverrides, #71).
+      self.modules.homeManager.flatpakEngineering
+      self.modules.homeManager.flatpakOffice
+
       # standalone base identity — inline (plan D9): homeManager.main
       # assumes a graphical NixOS session
       ({ pkgs, config, ... }: {
@@ -47,7 +52,29 @@
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIORplBtmIMTcovh7B5IpCWIzFMqk4nygxiGVC/MY4Q6F fw13p-nixos"
         ];
 
+        # Folders flatpaks that open user files may see (replaces the default
+        # list, so it is restated): + solver runs and the 8TB data drive.
+        flatpak.sharedDirs = [
+          "~/Documents"
+          "~/Downloads"
+          "~/Pictures"
+          "~/Projects"
+          "~/SPHriction3D"
+          "/mnt/data_hdd"
+        ];
+
         targets.genericLinux.enable = true;
+
+        # GUI session PATH (decisions #72): Ubuntu 26.04's Wayland-only GNOME
+        # never sources /etc/profile.d/nix.sh, so apps launched from GNOME
+        # (Super+T -> kitty -> tmux server -> plugin scripts) could not find Nix
+        # binaries. environment.d is read by systemd --user, which GNOME uses.
+        # NOT systemd.user.sessionVariables: that writes 10-home-manager.conf, and
+        # Ubuntu's /etc/environment (read as 99-environment.conf) resets PATH after
+        # it. 99-nix-path.conf sorts after it. Takes effect after the next login.
+        xdg.configFile."environment.d/99-nix-path.conf".text = ''
+          PATH=${config.home.profileDirectory}/bin:/nix/var/nix/profiles/default/bin:$PATH
+        '';
         fonts.fontconfig.enable = true;
         # HM has no fonts.packages — user-scale fonts live in
         # home.packages; fontconfig picks them up from there.

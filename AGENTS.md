@@ -48,6 +48,7 @@ Nix's determinism is valuable for **hermetic, slow-moving infrastructure and too
       - `user/maintenance.md` — System upkeep (updates, rollback, GC, cheat sheet).
       - `user/research.md` — Research workflow guide.
       - `user/google-authenticator-non-nixos.md` — SSH key+TOTP 2FA runbook for standalone-HM (non-NixOS) hosts.
+      - `user/remote-access.md` — Unattended remote access to the Ubuntu work desktop (power-on, TPM unlock, no-sleep, Tailscale, SSH, GNOME Remote Login, Remmina client).
     - `documentation/dialogues/` — Recorded conceptual Q&A sessions (no code
       change, reference for when the topic actually gets built). Uses
       `[[wiki-link]]`-style cross-references to other docs/plans.
@@ -275,6 +276,7 @@ System functionality guides written for the end user (not agents).
 |---|---|
 | `maintenance.md` | System upkeep vs the static `/etc/nixos` standard (updates, rollback, GC, cheat sheet) |
 | `research.md` | Research workflow guide (nvim, obsidian, vault integration) |
+| `remote-access.md` | Unattended remote access to the Ubuntu work desktop (power-on → SSH/RDP over Tailscale) |
 
 ### `plans/` — Work Plans
 Active, completed, and deferred work plans. Top-level `.md` files are active;

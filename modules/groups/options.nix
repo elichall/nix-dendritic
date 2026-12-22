@@ -20,6 +20,7 @@
       self.modules.homeManager.flatpak
       self.modules.homeManager.optionsHost
       self.modules.homeManager.optionsFileChooser
+      self.modules.homeManager.optionsRemoteDesktop
     ];
   };
 }

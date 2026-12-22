@@ -58,6 +58,8 @@ nix eval .#modules --apply 'm: { nixos = builtins.attrNames m.nixos; homeManager
 | `homeManager.opencode` | `programs/opencode.nix` | opencode binary + poppler-utils (PDF pipeline dep), SOLE owner of `xdg.configFile."opencode/tui.json"` + global `/pdf` command (`opencode/commands/pdf.md`) |
 | `homeManager.fastfetch` | `programs/fastfetch.nix` | fastfetch binary + chafa block-image logo config (`symbols = "block"`), auto height, explicit `modules` list = default structure (2.63.1 prints NOTHING but the logo without it) (HOME-ONLY, user directive) |
 | `homeManager.rclone` | `programs/rclone.nix` | rclone binary + rclone-box user unit |
+| `homeManager.remmina` | `programs/remmina.nix` | Remmina RDP client + one seeded profile and `Remote: <label>` launcher entry per `remoteDesktop.targets` entry (C32) |
+| `homeManager.optionsRemoteDesktop` | `options/remoteDesktopOpt.nix` | Declares `remoteDesktop.targets.<name>.{address,port,user,label}` (in the `options` group; C32) |
 | `homeManager.flatpakZotero` | `programs/flatpak/zotero.nix` | zotero flatpak override + desktop entry (flatpak registry, C30) |
 | `homeManager.clipboard` | `system/clipboard.nix` | Platform-aware clipboard tooling branching on `host.*` (C28): `displayProtocol` selects wl-clipboard/xclip; `isWsl` adds vendored win32yank (fetchzip of upstream release, dual-name `win32yank{,.exe}`) + `wslview` shim (wslu removed from nixpkgs — project archived) + xclip (WSLg exposes x11 too). Requires `options` group imported first |
 | `homeManager.ghostty` | `display/experimental/ghostty.nix` | ghostty binary + SOLE owner of `xdg.configFile."ghostty/config"` (experimental stack only) |
@@ -636,10 +638,17 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
   `homeManager.flatpakGroup` = core stack of subgroups `flatpakEngineering`, `flatpakGames`,
   `flatpakMedia`, `flatpakOffice`; `modules/groups/flatpaks.nix`). Never import the
   same app module twice (`lines` options concatenate).
+- **Home isolation** (decisions #71): `flatpak.globalOverrides` (default
+  `filesystems=!home;!host;!xdg-desktop;`) is rendered to
+  `~/.local/share/flatpak/overrides/global` for EVERY flatpak. Apps that open user
+  files (`flatpakParaview`, `flatpakFreecad`, `flatpakOnlyoffice`) put
+  `flatpak.sharedDirs` (default `~/Documents ~/Downloads ~/Pictures ~/Projects`) into
+  their own `filesystems=`. A host definition of either option REPLACES the default
+  (`work` restates the list + `~/SPHriction3D`, `/mnt/data_hdd`).
 - **Switch-time checks**: the renderer also runs `flatpakChecks` at activation (warn, never fail):
   uninstalled registry apps, and missing `dataDirs` (created empty + warned).
 - **Consumers**: `homeManager.flatpak` (renderer, in the `options` group) writes
-  `~/.local/share/flatpak/overrides/<id>` + optional `.desktop`;
+  `~/.local/share/flatpak/overrides/{global,<id>}` + optional `.desktop`;
   `homeManager.mimeDefaults` merges `mimeTypes` into `xdg.mimeApps`;
   `homeManager.hyprland` renders `windowRules` with `lib.generators.toLua`.
   No consumer names a specific app.
@@ -659,6 +668,19 @@ interaction-watch [--tag NAME] [--grace SECS] [--interval SECS]
   `networkmanager.wifi.powersave`.
 - Hyprland dispatchers from shell must use Lua form (`hyprctl dispatch
   'hl.dsp.dpms({ action = "off" })'`); plain `dispatch dpms off` is rejected.
+
+### C32. Remote desktop targets (`options/remoteDesktopOpt.nix` ↔ `programs/remmina.nix`)
+- **Declaration**: `homeManager.optionsRemoteDesktop` (in the `options` group) declares
+  `remoteDesktop.targets.<name>` = `{ address; port ? 3389; user ? null; label ? name; }`.
+- **Producer**: hosts set the machines they connect TO (`workstation.nix`: `eli` →
+  `eli.tail918a2f.ts.net`, the work desktop's GNOME Remote Login over Tailscale).
+- **Consumer**: `homeManager.remmina` seeds `~/.local/share/remmina/<name>.remmina`
+  (activation, ONLY if missing, mode 600; Remmina owns and rewrites the file) and
+  adds a `remmina-<name>` desktop entry (`Remote: <label>`, `remmina -c <profile>`).
+  Changing a target in the flake does not touch an existing profile: delete the file
+  to re-seed. `user = null` → Remmina asks for username + password (no secret
+  service on the workstation, so passwords are not saved).
+- **Server side** (manual, non-NixOS): `documentation/user/remote-access.md`.
 
 ## 3. Wrapper / PATH status table
 

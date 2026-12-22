@@ -2,7 +2,9 @@
 # FLATPAK — registry renderer (hand-installed apps; one module per app)
 # ==========================================================================
 # Reads `flatpak.apps` (modules/options/flatpakOpt.nix) and writes the files
-# Flatseal would: ~/.local/share/flatpak/overrides/<app-id> (HM-owned, read-only
+# Flatseal would: ~/.local/share/flatpak/overrides/global (home isolation for
+# every flatpak, `flatpak.globalOverrides`, decisions #71),
+# ~/.local/share/flatpak/overrides/<app-id> (HM-owned, read-only
 # symlinks — edit in the app's module, not Flatseal) and optional .desktop
 # entries. mimeapps and Hyprland rules are rendered by their own modules from the
 # same registry. Apps are installed by hand from flathub.
@@ -39,7 +41,10 @@
     in
     {
       xdg.dataFile =
-        lib.mapAttrs' (
+        lib.optionalAttrs (config.flatpak.globalOverrides != "") {
+          "flatpak/overrides/global".text = config.flatpak.globalOverrides;
+        }
+        // lib.mapAttrs' (
           id: app: lib.nameValuePair "flatpak/overrides/${id}" { text = app.overrides; }
         ) (lib.filterAttrs (_: a: a.overrides != "") apps)
         // lib.mapAttrs' (

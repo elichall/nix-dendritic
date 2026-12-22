@@ -35,6 +35,7 @@ Options files use the `Opt.nix` suffix in their filename. This:
 | `options/themeOpt.nix` | `homeManager.optionsTheme` | `theme.{dir,active,generated,ghosttyThemeConf}` | Path defaults, rarely overridden |
 | `options/utilsOpt.nix` | `homeManager.optionsUtils` | `utils.{notifySend,interactionWatch}` | Set by utils modules (bridge pattern) |
 | `options/fileChooserOpt.nix` | `homeManager.optionsFileChooser` | `fileChooser.{class,size}` | Identity of the yazi file chooser window; read by termfilechooser (portal), hyprland (Super+E + window rule) |
+| `options/remoteDesktopOpt.nix` | `homeManager.optionsRemoteDesktop` | `remoteDesktop.targets.<name>.{address,port,user,label}` | Hosts list the RDP machines they connect to; consumed by `homeManager.remmina` (C32) |
 | `options/hostOpt.nix` | `nixos.optionsHost` + `homeManager.optionsHost` | `host.{isNixos,isWsl,displayProtocol,shell,identity.*,hostName,trustedSshKeys,require2fa}` | Hosts override identity choices; defaults = standard practice (see Multi-Scope section) |
 
 ## Key Design Points

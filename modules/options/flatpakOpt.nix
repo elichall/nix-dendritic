@@ -5,8 +5,28 @@
 # Contract + workflow: modules/_assets/documentation/module-contracts.md,
 # .agents/skills/flatpak-apps/SKILL.md. Importing an app's module on a host IS
 # what enables its quirks there; hosts without it get none of them.
+#
+# Home isolation (decisions.md #71): `globalOverrides` defaults to stripping
+# home/host from EVERY flatpak, so apps keep their data in ~/.var/app/<id>
+# (Zotero's `persistent=Zotero;.zotero` lands there instead of ~/Zotero).
+# Apps that open user files take `sharedDirs` back in their own override.
 { ... }: {
   flake.modules.homeManager.optionsFlatpak = { lib, ... }: {
+    options.flatpak.globalOverrides = lib.mkOption {
+      type = lib.types.lines;
+      default = ''
+        [Context]
+        filesystems=!home;!host;!xdg-desktop;
+      '';
+      description = "Contents of ~/.local/share/flatpak/overrides/global (applies to every flatpak, below per-app overrides). A host definition REPLACES this default; set \"\" to opt out of home isolation.";
+    };
+
+    options.flatpak.sharedDirs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "~/Documents" "~/Downloads" "~/Pictures" "~/Projects" ];
+      description = "Host folders granted to flatpaks that open user files (apps opt in by rendering these into their `filesystems=`). Flatpak skips entries that do not exist. A host definition REPLACES the default list: restate it when adding host-specific folders.";
+    };
+
     options.flatpak.apps = lib.mkOption {
       default = { };
       description = "Hand-installed flatpak apps and the settings each needs, keyed by flatpak app ID.";
